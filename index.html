@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070B14">
+<meta name="robots" content="noindex">
+<title>Axiom Labs · Totem</title>
+<link rel="stylesheet" href="vendor/phosphor/regular/style.css">
+<link rel="stylesheet" href="css/totem.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="palco" data-schermo="attesa">
+  <div class="fantasma" aria-hidden="true"><span id="fantasma"></span></div>
+  <canvas id="tela" aria-hidden="true"></canvas>
+  <div class="presa" id="presa" aria-hidden="true"></div>
+
+  <img class="logo" src="img/axiom.png" alt="Axiom Labs" id="logo">
+
+  <!-- ATTESA: gira da sola -->
+  <section class="schermo" id="s-attesa" aria-label="Attesa">
+    <div class="attesa-testo">
+      <h1 id="attesa-titolo"></h1>
+      <p id="attesa-frase"></p>
+    </div>
+    <div class="tocca"><span class="anello"></span><i class="ph ph-hand-tap"></i><b id="attesa-tocca"></b></div>
+    <ol class="nastro" id="nastro"></ol>
+  </section>
+
+  <!-- SCELTA DEL SETTORE -->
+  <section class="schermo" id="s-scelta" aria-label="Scelta del settore">
+    <div class="scelta-testa">
+      <h2 id="scelta-titolo"></h2>
+      <p id="scelta-frase"></p>
+    </div>
+    <ul class="settori" id="settori"></ul>
+  </section>
+
+  <!-- SETTORE -->
+  <section class="schermo" id="s-settore" aria-label="Settore">
+    <button class="torna" id="torna"><i class="ph ph-arrow-left"></i><span id="torna-testo"></span></button>
+    <header class="set-testa">
+      <span class="set-nome" id="set-nome"></span>
+      <h2 id="set-titolo"></h2>
+      <p id="set-frase"></p>
+    </header>
+    <div class="invito" id="invito"><i class="ph ph-hand-pointing"></i><span id="invito-testo"></span></div>
+
+    <!-- le schede si costruiscono per ogni settore (config.js, SCHEDE) -->
+    <nav class="schede" id="schede" role="tablist"></nav>
+
+    <div class="pannelli">
+      <div class="pannello" data-pannello="prenota"><div class="flusso" id="prenota"></div></div>
+      <div class="pannello" data-pannello="ritira"><div class="flusso" id="ritira"></div></div>
+      <div class="pannello" data-pannello="mostra">
+        <div class="comando" id="c1"></div>
+        <div class="comando" id="c2"></div>
+        <ul class="usi" id="usi"></ul>
+      </div>
+      <div class="pannello" data-pannello="risponde">
+        <div class="chat" id="chat"></div>
+        <div class="domande" id="domande"></div>
+        <small class="nota" id="nota"></small>
+      </div>
+      <div class="pannello" data-pannello="raccoglie">
+        <div class="qr-blocco">
+          <div class="qr" id="qr"></div>
+          <div class="qr-testo">
+            <h3 id="qr-titolo"></h3>
+            <p id="qr-frase"></p>
+            <small id="qr-privacy"></small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="velo" id="velo"></div>
+
+  <!-- pannello di servizio: 5 tocchi rapidi nell'angolo in alto a destra -->
+  <div class="servizio" id="servizio" hidden>
+    <b>Servizio</b>
+    <span id="srv-fps">-</span>
+    <div class="srv-righe">
+      <button data-q="1">Qualità alta</button><button data-q=".75">Media</button><button data-q=".55">Bassa</button>
+    </div>
+    <div class="srv-righe">
+      <button id="srv-schermo">Schermo intero</button><button id="srv-ricarica">Ricarica</button><button id="srv-chiudi">Chiudi</button>
+    </div>
+  </div>
+  <div class="angolo" id="angolo"></div>
+</div>
+
+<noscript>Serve JavaScript.</noscript>
+<script src="vendor/qrcode.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
