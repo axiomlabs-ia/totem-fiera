@@ -1,6 +1,6 @@
-// Farmacia simulata: prenotazione di un servizio e ritiro con codice (come il totem dello studio osteopatico).
+// Ristorante simulato: ordine dal menu (i piatti compaiono sul tavolo 3D) e prenotazione del tavolo.
 // Tutto resta in memoria nella pagina: niente rete, niente salvataggi. Nome e telefono si cancellano a fine prova.
-import { FARMACIA } from './config.js';
+import { RISTORANTE } from './config.js';
 
 const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 const GIORNI_B = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
@@ -20,32 +20,83 @@ function bottone(cls, testo, icona) {
 }
 const riempi = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 const minuti = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+// prezzi in euro con la virgola: 4,50 €
+const euro = c => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')} €`;
 
-// orari occupati: finti ma sempre uguali per lo stesso giorno e servizio, così la prova sembra un'agenda vera
-function occupato(data, ora, servizio) {
-  let h = 7;
-  for (const c of `${data.toDateString()}|${ora}|${servizio}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+// tavoli occupati: finti ma sempre uguali per lo stesso giorno, ora e numero di persone
+function occupato(data, ora, tavolo) {
+  let h = 11;
+  for (const c of `${data.toDateString()}|${ora}|${tavolo}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h % 3 === 0;
 }
 
-export function creaFarmacia({ testi: F, armadietto, alSportello }) {
+export function creaRistorante({ testi: F, tavola }) {
+  const boxO = document.getElementById('ordina');
   const boxP = document.getElementById('prenota');
-  const boxR = document.getElementById('ritira');
-  // un contatore per flusso: ogni nuovo disegno annulla solo i timer del proprio flusso (Prenota non blocca Ritiro)
-  const gen = { p: 0, r: 0 };
+  // un contatore per flusso: ogni nuovo disegno annulla solo i timer del proprio flusso
+  const gen = { o: 0, p: 0 };
   const dopo = (k, ms, fn) => { const g = gen[k]; setTimeout(() => { if (g === gen[k]) fn(); }, ms); };
 
-  /* ---------------- PRENOTAZIONE ---------------- */
+  /* ---------------- ORDINE DAL MENU ---------------- */
+  let o;
+  const nuovoOrdine = () => { o = { righe: {}, inviato: false }; tavola.mostra([]); };
+  const pezzi = () => Object.values(o.righe).reduce((a, b) => a + b, 0);
+  const totale = () => RISTORANTE.menu.reduce((t, m) => t + (o.righe[m.id] || 0) * m.prezzo, 0);
+
+  function disegnaOrdine() {
+    gen.o++;
+    boxO.textContent = '';
+    tavola.mostra(Object.keys(o.righe).filter(id => o.righe[id] > 0));
+
+    if (o.inviato) {
+      const fatto = el('div', 'fatto');
+      fatto.append(el('i', 'ph ph-check-circle segno-ok'), el('h3', 'flusso-titolo', F.ordine_fatto),
+        el('p', 'riassunto', riempi(F.ordine_numero, { n: RISTORANTE.numeroOrdine, tavolo: RISTORANTE.tavolo })));
+      const lista = el('ul', 'ordine-riepilogo');
+      RISTORANTE.menu.forEach((m, i) => { const q = o.righe[m.id]; if (q) lista.appendChild(el('li', null, `${q} × ${F.menu[i].n}`)); });
+      const fine = bottone('primario', F.ordine_nuovo, 'ph-arrow-counter-clockwise');
+      fine.addEventListener('click', () => { nuovoOrdine(); disegnaOrdine(); });
+      fatto.append(lista, el('p', 'flusso-sotto', F.ordine_cucina), fine);
+      boxO.appendChild(fatto);
+      dopo('o', 30000, () => { nuovoOrdine(); disegnaOrdine(); });
+      return;
+    }
+
+    boxO.append(el('h3', 'flusso-titolo', F.ordina_titolo), el('p', 'flusso-sotto', riempi(F.ordina_frase, { tavolo: RISTORANTE.tavolo })));
+    const lista = el('div', 'menu-lista');
+    RISTORANTE.menu.forEach((m, i) => {
+      const q = o.righe[m.id] || 0;
+      const riga = el('div', `menu-riga${q ? ' on' : ''}`);
+      riga.append(el('i', `ph ${m.icona}`));
+      const t = el('span', 'menu-testo'); t.append(el('b', null, F.menu[i].n), el('small', null, F.menu[i].d));
+      const prezzo = el('span', 'menu-prezzo', euro(m.prezzo));
+      const meno = bottone('passo-q', '', 'ph-minus'); meno.setAttribute('aria-label', `${F.togli} ${F.menu[i].n}`); meno.disabled = !q;
+      const piu = bottone('passo-q', '', 'ph-plus'); piu.setAttribute('aria-label', `${F.aggiungi} ${F.menu[i].n}`); piu.disabled = q >= 9;
+      meno.addEventListener('click', () => { o.righe[m.id] = Math.max(0, q - 1); disegnaOrdine(); });
+      piu.addEventListener('click', () => { o.righe[m.id] = q + 1; disegnaOrdine(); });
+      const qt = el('span', 'menu-q'); qt.append(meno, el('b', null, String(q)), piu);
+      riga.append(t, prezzo, qt);
+      lista.appendChild(riga);
+    });
+    const invia = bottone('primario', F.ordine_invia, 'ph-paper-plane-tilt'); invia.disabled = !pezzi();
+    invia.addEventListener('click', () => { o.inviato = true; disegnaOrdine(); });
+    const piede = el('div', 'flusso-piede');
+    const tot = el('span', 'totale'); tot.append(el('small', null, F.totale), el('b', null, euro(totale())));
+    piede.append(tot, invia);
+    boxO.append(lista, el('small', 'flusso-nota', F.nota_demo), piede);
+  }
+
+  /* ---------------- PRENOTAZIONE DEL TAVOLO ---------------- */
   let p;
-  const nuovaPrenotazione = () => { p = { passo: 'servizio', s: null, g: null, ora: null, nome: '', tel: '', campo: 'nome', privacy: false }; };
+  const nuovaPrenotazione = () => { p = { passo: 'persone', s: null, g: null, ora: null, nome: '', tel: '', campo: 'nome', privacy: false }; };
 
   function giorni() {
-    // i prossimi 5 giorni di apertura (domenica chiuso); oggi solo se restano orari dopo almeno 30 minuti
+    // i prossimi 5 giorni di apertura (lunedì chiuso); oggi solo se restano orari dopo almeno 30 minuti
     const out = [], oggi = new Date(), adesso = oggi.getHours() * 60 + oggi.getMinutes();
     for (let k = 0; out.length < 5 && k < 10; k++) {
       const d = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + k);
-      if (d.getDay() === 0) continue;
-      const orari = FARMACIA.orari.map(o => ({ o, libero: !occupato(d, o, p.s) && (k > 0 || minuti(o) > adesso + 30) }));
+      if (d.getDay() === RISTORANTE.chiuso) continue;
+      const orari = RISTORANTE.orari.map(x => ({ o: x, libero: !occupato(d, x, p.s) && (k > 0 || minuti(x) > adesso + 30) }));
       if (k === 0 && !orari.some(x => x.libero)) continue;
       out.push({ d, k, orari });
     }
@@ -53,7 +104,7 @@ export function creaFarmacia({ testi: F, armadietto, alSportello }) {
   }
   const dataEstesa = x => `${GIORNI[x.d.getDay()]} ${x.d.getDate()} ${MESI[x.d.getMonth()]}`;
   const nomeGiorno = (x, lungo) => (x.k === 0 ? F.oggi : x.k === 1 ? F.domani
-    : lungo ? `${GIORNI[x.d.getDay()]} ${x.d.getDate()} ${MESI[x.d.getMonth()]}` : `${GIORNI_B[x.d.getDay()]} ${x.d.getDate()}`);
+    : lungo ? dataEstesa(x) : `${GIORNI_B[x.d.getDay()]} ${x.d.getDate()}`);
 
   function passi(n) {
     const b = el('ol', 'passi');
@@ -73,16 +124,16 @@ export function creaFarmacia({ testi: F, armadietto, alSportello }) {
     gen.p++;
     boxP.textContent = '';
     boxP.dataset.passo = p.passo;
-    const tv = p.s != null ? F.servizi[p.s] : null;
+    const tv = p.s != null ? F.tavoli[p.s] : null;
 
-    if (p.passo === 'servizio') {
-      boxP.append(passi(0), el('h3', 'flusso-titolo', F.servizio_titolo));
+    if (p.passo === 'persone') {
+      boxP.append(passi(0), el('h3', 'flusso-titolo', F.persone_titolo));
       const lista = el('div', 'serv-lista');
-      FARMACIA.servizi.forEach((s, i) => {
+      RISTORANTE.tavoli.forEach((t, i) => {
         const b = bottone('serv');
-        b.append(el('i', `ph ${s.icona}`));
-        const t = el('span'); t.append(el('b', null, F.servizi[i].n), el('small', null, `${s.minuti} min · ${F.servizi[i].d}`));
-        b.append(t);
+        b.append(el('i', `ph ${t.icona}`));
+        const s = el('span'); s.append(el('b', null, F.tavoli[i].n), el('small', null, F.tavoli[i].d));
+        b.append(s);
         b.addEventListener('click', () => { p.s = i; vai('quando'); });
         lista.appendChild(b);
       });
@@ -102,10 +153,10 @@ export function creaFarmacia({ testi: F, armadietto, alSportello }) {
         }
       };
       gg.forEach((x, i) => {
-        const b = bottone('giorno'); b.append(el('b', null, nomeGiorno(x)), el('small', null, `${x.orari.filter(o => o.libero).length} ${F.liberi}`));
+        const b = bottone('giorno'); b.append(el('b', null, nomeGiorno(x)), el('small', null, `${x.orari.filter(q => q.libero).length} ${F.liberi}`));
         b.addEventListener('click', () => scegli(i)); riga.appendChild(b);
       });
-      boxP.append(riga, ore, piede(() => vai('servizio')));
+      boxP.append(riga, ore, piede(() => vai('persone')));
       scegli(0);
     }
 
@@ -153,12 +204,11 @@ export function creaFarmacia({ testi: F, armadietto, alSportello }) {
     }
 
     if (p.passo === 'fatto') {
-      const giorno = nomeGiorno(p.g, true);
       const fatto = el('div', 'fatto');
-      fatto.append(el('i', 'ph ph-check-circle segno-ok'), el('h3', 'flusso-titolo', F.fatto_titolo), el('p', 'riassunto', `${tv.n} · ${giorno}, ${p.ora}`));
+      fatto.append(el('i', 'ph ph-check-circle segno-ok'), el('h3', 'flusso-titolo', F.fatto_titolo), el('p', 'riassunto', `${tv.n} · ${nomeGiorno(p.g, true)}, ${p.ora}`));
       const wa = el('div', 'wa');
       const testa = el('div', 'wa-testa'); testa.append(el('i', 'ph ph-whatsapp-logo'), el('span', null, F.messaggio_intro));
-      const bolla = el('div', 'wa-bolla', riempi(F.messaggio, { servizio: tv.n.toLowerCase(), giorno: dataEstesa(p.g), ora: p.ora }));
+      const bolla = el('div', 'wa-bolla', riempi(F.messaggio, { persone: RISTORANTE.tavoli[p.s].persone, giorno: dataEstesa(p.g), ora: p.ora }));
       const adesso = new Date();
       bolla.appendChild(el('time', null, `${String(adesso.getHours()).padStart(2, '0')}:${String(adesso.getMinutes()).padStart(2, '0')}`));
       wa.append(testa, bolla);
@@ -172,69 +222,9 @@ export function creaFarmacia({ testi: F, armadietto, alSportello }) {
     }
   }
 
-  /* ---------------- RITIRO ---------------- */
-  let r;
-  const nuovoRitiro = () => { r = { codice: '', stato: 'inserisci' }; };
-
-  function disegnaRitiro() {
-    gen.r++;
-    boxR.textContent = '';
-    boxR.dataset.stato = r.stato;
-    armadietto.schermo?.(r.codice, r.stato);
-
-    if (r.stato === 'aperto') {
-      const c = el('div', 'aperto');
-      c.append(el('span', 'luce'), el('h3', 'flusso-titolo', riempi(F.pronto_titolo, { n: FARMACIA.sportello })),
-        el('p', 'flusso-sotto', F.pronto_frase), el('p', 'ordine', F.pronto_ordine));
-      const fine = bottone('primario', F.ritirato, 'ph-check');
-      const chiudi = () => { armadietto.fermo(); alSportello(false); nuovoRitiro(); disegnaRitiro(); };
-      fine.addEventListener('click', chiudi);
-      c.appendChild(fine); boxR.appendChild(c);
-      dopo('r', 30000, chiudi);
-      return;
-    }
-
-    boxR.append(el('h3', 'flusso-titolo', F.ritira_titolo), el('p', 'flusso-sotto', F.ritira_frase));
-    const cifre = el('div', 'cifre');
-    for (let i = 0; i < 6; i++) cifre.appendChild(el('span', i === r.codice.length ? 'on' : '', r.codice[i] || ''));
-    const msg = el('p', `msg ${r.stato}`, r.stato === 'errore' ? F.errore : r.stato === 'verifico' ? F.verifico : '');
-    const tp = el('div', 'tastierino');
-    const fermo = r.stato === 'verifico' || r.stato === 'prova';
-    const metti = x => { if (r.codice.length < 6) { r.codice += x; if (r.stato === 'errore') r.stato = 'inserisci'; disegnaRitiro(); } };
-    for (const x of '123456789') { const b = bottone('tasto', x); b.disabled = fermo; b.addEventListener('click', () => metti(x)); tp.appendChild(b); }
-    const canc = bottone('tasto canc', '', 'ph-backspace'); canc.setAttribute('aria-label', 'Cancella'); canc.disabled = fermo;
-    canc.addEventListener('click', () => { r.codice = r.codice.slice(0, -1); disegnaRitiro(); });
-    const zero = bottone('tasto', '0'); zero.disabled = fermo; zero.addEventListener('click', () => metti('0'));
-    const apri = bottone('tasto apri', F.apri, 'ph-lock-key-open'); apri.disabled = fermo || r.codice.length < 6;
-    if (r.codice.length === 6 && r.stato === 'inserisci') apri.classList.add('chiama');
-    apri.addEventListener('click', () => {
-      r.stato = 'verifico'; disegnaRitiro();
-      dopo('r', 1100, () => {
-        if (r.codice === FARMACIA.codice) { r.stato = 'aperto'; armadietto.apri(FARMACIA.sportello); alSportello(true); }
-        else { r.stato = 'errore'; r.codice = ''; }
-        disegnaRitiro();
-      });
-    });
-    tp.append(canc, zero, apri);
-    const prova = bottone('ghost prova', F.prova, 'ph-chat-circle-text'); prova.disabled = fermo;
-    prova.addEventListener('click', () => {
-      // scrive il codice di prova una cifra alla volta, poi lascia premere «Apri» a chi prova
-      r.codice = ''; r.stato = 'prova'; disegnaRitiro();
-      // ogni cifra ridisegna (e annulla i timer vecchi), quindi la successiva si programma dopo il disegno
-      const prossima = () => dopo('r', 170, () => {
-        r.codice += FARMACIA.codice[r.codice.length];
-        if (r.codice.length === 6) r.stato = 'inserisci';
-        disegnaRitiro();
-        if (r.codice.length < 6) prossima();
-      });
-      prossima();
-    });
-    boxR.append(cifre, msg, tp, prova);
-  }
-
-  nuovaPrenotazione(); nuovoRitiro();
+  nuovoOrdine(); nuovaPrenotazione();
   return {
-    // nuova prova da zero: dati cancellati, sportelli chiusi
-    reimposta() { nuovaPrenotazione(); nuovoRitiro(); disegnaPrenota(); disegnaRitiro(); },
+    // nuova prova da zero: ordine vuoto, tavolo sparecchiato, dati cancellati
+    reimposta() { nuovoOrdine(); nuovaPrenotazione(); disegnaOrdine(); disegnaPrenota(); },
   };
 }

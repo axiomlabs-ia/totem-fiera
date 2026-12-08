@@ -52,6 +52,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .fantasma span.via { opacity: 0; transform: translateY(40px) scale(.96); }
 [data-schermo="scelta"] .fantasma { opacity: 0; }
+/* 08/12/2026: la scritta grande del settore dietro al 3D è tolta ovunque (Stefano) */
+.fantasma { display: none; }
+/* sul totem niente riquadro di selezione attorno ai bottoni toccati */
+button:focus, button:focus-visible { outline: none; }
 
 /* schermi */
 .schermo { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .55s var(--curva); }
@@ -82,14 +86,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @keyframes corsa { to { transform: scaleX(1); } }
 
 /* ---------- SCELTA ---------- */
-.scelta-testa { position: absolute; left: 72px; right: 72px; top: 660px; }
+.scelta-testa { position: absolute; left: 72px; right: 72px; top: 620px; }
 .scelta-testa h2 { font-size: 100px; font-weight: 600; line-height: .92; letter-spacing: -.03em; }
 .scelta-testa p { margin-top: 22px; font-size: 36px; color: var(--tenue); }
-.settori { position: absolute; left: 72px; right: 72px; top: 960px; list-style: none; }
+.settori { position: absolute; left: 72px; right: 72px; top: 915px; list-style: none; }
 .settori li + li { border-top: 1px solid var(--linea); }
 .settori button {
-  width: 100%; height: 146px; display: flex; align-items: center; justify-content: space-between;
-  font-size: 74px; font-weight: 300; letter-spacing: -.02em; text-align: left;
+  width: 100%; height: 126px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 68px; font-weight: 300; letter-spacing: -.02em; text-align: left;
   transition: color .25s, padding .35s var(--curva);
 }
 .settori button i { font-size: 56px; color: var(--tenue); transition: transform .35s var(--curva), color .25s; }
@@ -110,23 +114,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .set-testa h2 { margin-top: 16px; font-size: 80px; font-weight: 600; line-height: .95; letter-spacing: -.03em; max-width: 900px; }
 .set-testa p { margin-top: 18px; font-size: 34px; line-height: 1.3; color: var(--tenue); max-width: 820px; }
 .invito {
-  position: absolute; left: 0; right: 0; top: 1092px; display: flex; justify-content: center; align-items: center; gap: 14px;
+  position: absolute; left: 0; right: 0; top: 1325px; display: flex; justify-content: center; align-items: center; gap: 14px;
   font-size: 28px; color: var(--tenue); transition: opacity .6s; pointer-events: none !important;
 }
 .invito i { font-size: 38px; animation: dondola 2.6s ease-in-out infinite; }
 .invito.via { opacity: 0; }
 @keyframes dondola { 0%, 100% { transform: translateX(-14px) rotate(-8deg); } 50% { transform: translateX(14px) rotate(8deg); } }
 
-.schede { transition: transform .7s var(--curva); position: absolute; left: 56px; right: 56px; top: 1150px; display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); border-bottom: 1px solid var(--linea); }
+.schede { transition: transform .7s var(--curva); position: absolute; left: 56px; right: 56px; top: 1385px; display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); border-bottom: 1px solid var(--linea); }
 .schede button { height: 112px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 38px; white-space: nowrap; font-weight: 500; color: var(--tenue); transition: color .3s; }
 .schede button i { font-size: 42px; }
 .schede button[aria-selected="true"] { color: var(--testo); }
 .schede button[aria-selected="true"] i { color: var(--accento); }
 .segno { position: absolute; bottom: -2px; left: 0; height: 5px; width: calc(100% / var(--n, 3)); background: var(--accento); border-radius: 3px; transition: transform .5s var(--curva); }
 
-.pannelli { position: absolute; left: 72px; right: 72px; top: 1300px; bottom: 48px; transition: top .7s var(--curva); }
+.pannelli { position: absolute; left: 72px; right: 72px; top: 1510px; bottom: 48px; transition: top .7s var(--curva); }
 /* schede diverse da Modello: le schede salgono, l'oggetto si rimpicciolisce in alto */
-[data-compatto="1"] .schede { transform: translateY(-310px); }
+[data-compatto="1"] .schede { transform: translateY(-545px); }
 [data-compatto="1"] .pannelli { top: 990px; }
 [data-compatto="1"] .invito, [data-compatto="1"] .set-testa p { opacity: 0; }
 .schede[style*="--n: 4"] button { font-size: 33px; gap: 10px; }
@@ -143,14 +147,40 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .categorie button { height: 70px; border-radius: 999px; font-size: 25px; font-weight: 500; color: var(--tenue); box-shadow: inset 0 0 0 2px var(--linea); white-space: nowrap; transition: background .25s, color .25s, box-shadow .25s; }
 .categorie button[aria-pressed="true"] { color: var(--testo); box-shadow: inset 0 0 0 3px var(--accento); background: rgba(0, 229, 160, .1); }
 .categorie button:active { transform: scale(.97); }
+/* tante categorie (immobiliare, 9): cinque per riga, così restano due righe e i comandi sotto entrano nello schermo */
+.categorie:has(> :nth-child(9)) { grid-template-columns: repeat(5, 1fr); }
+.categorie:has(> :nth-child(9)) button { font-size: 23px; padding: 0 6px; }
 .comando .valore { font-family: 'Mono', monospace; font-size: 30px; color: var(--testo); }
-.fila { display: flex; gap: 16px; flex-wrap: nowrap; }
+.fila { display: flex; gap: 16px; flex-wrap: wrap; }
 .tinta { width: 96px; height: 96px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16), 0 10px 30px -10px var(--c); transition: transform .3s var(--curva); position: relative; }
 .tinta[aria-pressed="true"]::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 4px solid var(--accento); }
 .tinta:active { transform: scale(.92); }
 .pillola { height: 92px; padding: 0 34px; border-radius: 999px; font-size: 32px; font-weight: 500; box-shadow: inset 0 0 0 2px var(--linea); white-space: nowrap; transition: background .25s, color .25s, transform .2s var(--curva); }
 .pillola[aria-pressed="true"] { background: var(--accento); color: var(--accento-scuro); box-shadow: none; }
 .pillola:active { transform: scale(.96); }
+/* stanze: un contatore per tipo, tre per riga */
+.contatori { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.contatore { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 64px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--linea); transition: background .25s, box-shadow .25s; }
+.contatore.on { box-shadow: inset 0 0 0 3px var(--accento); background: rgba(0, 229, 160, .1); }
+.contatore button { height: 64px; font-size: 26px; color: var(--testo); display: grid; place-items: center; }
+.contatore button:active { transform: scale(.9); }
+.contatore button:disabled { opacity: .25; }
+.contatore .nome { text-align: center; line-height: 1.05; min-width: 0; }
+.contatore b { display: block; font-size: 23px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contatore small { display: block; font-family: 'Mono', monospace; font-size: 19px; color: var(--accento); min-height: 20px; }
+/* stanze: bottoni più piccoli (sono tanti), quelle già messe con la × */
+.fila.piccole { gap: 10px; }
+.fila.piccole .pillola { height: 60px; padding: 0 20px 0 16px; font-size: 25px; gap: 6px; }
+.fila.piccole .pillola i { font-size: 24px; }
+.fila.messe { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--linea); }
+.comando .nota.avviso { color: #ffb86b; }
+/* stanze da aggiungere: il più diventa una spunta quando la stanza c'è */
+.pillola.spunta, .pillola.extra { display: inline-flex; align-items: center; gap: 12px; padding-left: 24px; }
+.pillola.spunta i { font-size: 30px; transition: transform .35s var(--curva); }
+.pillola.spunta[aria-pressed="true"] i { transform: rotate(45deg); }
+.pillola.extra { color: var(--tenue); box-shadow: inset 0 0 0 2px var(--linea); background: transparent; }
+.pillola.extra i { font-size: 30px; }
+.comando .nota { margin: 18px 0 0; font-size: 26px; line-height: 1.35; color: var(--tenue); display: flex; gap: 12px; align-items: center; }
 .interruttore { display: flex; align-items: center; gap: 22px; height: 96px; padding: 0 40px 0 14px; border-radius: 999px; font-size: 34px; font-weight: 500; background: rgba(238, 243, 241, .07); box-shadow: inset 0 0 0 1px var(--linea); }
 .interruttore .pomello { width: 120px; height: 68px; border-radius: 999px; background: rgba(238, 243, 241, .14); position: relative; transition: background .3s; }
 .interruttore .pomello::after { content: ""; position: absolute; top: 8px; left: 8px; width: 52px; height: 52px; border-radius: 50%; background: var(--testo); transition: transform .45s var(--curva); }
@@ -163,7 +193,7 @@ input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; backgrou
 input[type=range]::-moz-range-progress { height: 12px; border-radius: 6px; background: var(--accento); }
 input[type=range]::-moz-range-thumb { width: 72px; height: 72px; border: 0; border-radius: 50%; background: var(--testo); }
 
-.usi { list-style: none; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 28px; margin-top: 8px; padding-top: 26px; border-top: 1px solid var(--linea); }
+.usi { display: none !important; list-style: none; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 28px; margin-top: 8px; padding-top: 26px; border-top: 1px solid var(--linea); }
 .usi b { display: block; font-size: 28px; font-weight: 600; line-height: 1.15; margin-bottom: 10px; }
 .usi span { display: block; font-size: 22px; line-height: 1.32; color: var(--tenue); }
 
@@ -305,3 +335,131 @@ input[type=range]::-moz-range-thumb { width: 72px; height: 72px; border: 0; bord
 /* oggetto ingrandito con le dita: il titolo si fa da parte per non coprirlo */
 .set-testa { transition: opacity .35s ease; }
 .vicino .set-testa { opacity: .12; }
+
+/* ---------- ristorante: ordine dal menu ---------- */
+.menu-lista { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.menu-riga { min-height: 82px; padding: 8px 14px 8px 12px; border-radius: 26px; display: grid; grid-template-columns: 54px 1fr auto auto; align-items: center; gap: 16px; background: rgba(238, 243, 241, .05); box-shadow: inset 0 0 0 1px var(--linea); transition: background .25s, box-shadow .25s; }
+.menu-riga.on { background: rgba(0, 229, 160, .1); box-shadow: inset 0 0 0 1px rgba(0, 229, 160, .45); }
+.menu-riga > i { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 32px; color: var(--accento); background: rgba(0, 229, 160, .1); }
+.menu-testo { min-width: 0; }
+.menu-testo b { display: block; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.menu-testo small { display: block; margin-top: 4px; font-size: 20px; line-height: 1.2; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-prezzo { font-family: 'Mono', monospace; font-size: 24px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.menu-q { display: flex; align-items: center; gap: 10px; }
+.menu-q b { min-width: 34px; text-align: center; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.passo-q { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: rgba(238, 243, 241, .08); box-shadow: inset 0 0 0 1px var(--linea); transition: transform .2s var(--curva), opacity .25s; }
+.passo-q:active { transform: scale(.92); }
+.passo-q:disabled { opacity: .3; }
+.totale small { display: block; font-size: 21px; color: var(--tenue); }
+.totale b { display: block; font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordine-riepilogo { margin-top: 22px; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 28px; }
+.ordine-riepilogo li { padding-left: 22px; position: relative; }
+.ordine-riepilogo li::before { content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 50%; background: var(--accento); }
+#ordina .flusso-nota { margin-top: 10px; padding-top: 0; }
+#ordina .flusso-titolo { font-size: 44px; }
+#ordina .flusso-sotto { margin-top: 6px; font-size: 24px; }
+
+/* ---------- ristorazione: pizza da comporre ---------- */
+#pizza .flusso-titolo { font-size: 44px; }
+#pizza .flusso-sotto { margin-top: 6px; font-size: 24px; }
+.ingr-griglia { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ingr { min-height: 92px; padding: 8px 18px 8px 8px; border-radius: 28px; display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 14px; text-align: left; background: rgba(238, 243, 241, .05); box-shadow: inset 0 0 0 1px var(--linea); transition: background .25s, box-shadow .25s, transform .2s var(--curva); }
+.ingr:active { transform: scale(.96); }
+.ingr img { width: 76px; height: 76px; border-radius: 22px; background: rgba(238, 243, 241, .06); object-fit: contain; }
+.ingr.on { background: rgba(0, 229, 160, .08); box-shadow: inset 0 0 0 1px rgba(0, 229, 160, .35); }
+.ingr.scelto { box-shadow: inset 0 0 0 3px var(--accento); }
+.ingr-testo { min-width: 0; }
+.ingr-testo b { display: block; font-size: 26px; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ingr-testo small { display: block; margin-top: 4px; font-size: 19px; line-height: 1.2; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ingr-prezzo { align-self: start; margin-top: 10px; font-family: 'Mono', monospace; font-size: 19px; color: var(--tenue); }
+.pizza-stato { margin-top: 18px; display: flex; justify-content: space-between; align-items: end; gap: 18px; }
+.pizza-nome small { display: block; font-size: 21px; color: var(--tenue); }
+.pizza-nome b { display: block; font-size: 44px; font-weight: 600; line-height: 1.1; }
+.pizza-stato .totale { text-align: right; }
+#pizza .flusso-nota { margin-top: 8px; padding-top: 0; min-height: 2.6em; }
+#pizza .flusso-nota.avviso { color: #ffb86b; }
+#pizza .flusso-piede { margin-top: auto; }
+#pizza .flusso-piede .primario { margin-left: auto; }
+
+/* ---------- farmaceutico: espositore da configurare ---------- */
+#espositore .flusso-titolo { font-size: 44px; }
+#espositore .flusso-sotto { margin-top: 6px; font-size: 24px; }
+#espositore .flusso-nota { margin-top: 8px; padding-top: 0; }
+#espositore .flusso-piede { margin-top: auto; }
+.strutture { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.struttura { min-height: 92px; padding: 10px 18px 10px 12px; border-radius: 26px; display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 14px; text-align: left; box-shadow: inset 0 0 0 2px var(--linea); transition: background .25s, box-shadow .25s, transform .2s var(--curva); }
+.struttura > i { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 32px; color: var(--accento); background: rgba(0, 229, 160, .1); }
+.struttura b { display: block; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.struttura small { display: block; margin-top: 4px; font-size: 20px; color: var(--tenue); }
+.struttura[aria-pressed="true"] { background: rgba(0, 229, 160, .12); box-shadow: inset 0 0 0 2px var(--accento); }
+.struttura:active { transform: scale(.97); }
+#espositore .menu-lista { margin-top: 12px; }
+.posti { margin-top: 14px; display: grid; gap: 10px; font-size: 24px; color: var(--tenue); }
+.posti .barra { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--accento) var(--p, 0%), rgba(238, 243, 241, .12) var(--p, 0%)); transition: background .3s; }
+.posti.pieno { color: var(--accento); }
+.conto { margin-top: 22px; list-style: none; display: flex; flex-direction: column; }
+.conto li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--linea); font-size: 28px; }
+.conto li b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.conto-totale { display: flex; justify-content: space-between; align-items: baseline; padding-top: 20px; }
+.conto-totale span { font-size: 30px; color: var(--tenue); }
+.conto-totale b { font-size: 64px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* ---------- formato orizzontale (computer): palco 1920x1080, 3D a sinistra, colonna dei comandi a destra ----------
+   Sul totem verticale non cambia niente: queste regole valgono solo con data-formato="oriz" (app.js, adatta). */
+#palco[data-formato="oriz"] { width: 1920px; height: 1080px; background: radial-gradient(800px 700px at 24% 50%, rgba(0, 229, 160, .10), transparent 70%), radial-gradient(1200px 900px at 30% 120%, #0f1a2b, transparent 70%), var(--fondo); }
+[data-formato="oriz"] #tela { width: 920px; height: 1080px; right: auto; bottom: auto; }
+[data-formato="oriz"]::after { content: ""; position: absolute; left: 920px; top: 0; bottom: 0; width: 1px; background: var(--linea); z-index: 2; pointer-events: none; }
+[data-formato="oriz"] .presa { top: 0; height: 1080px; width: 920px; right: auto; }
+[data-formato="oriz"] .fantasma { right: auto; width: 920px; top: 280px; }
+[data-formato="oriz"] .logo { top: 44px; right: 56px; width: 170px; }
+/* attesa */
+[data-formato="oriz"] .attesa-testo { left: 976px; right: 64px; top: 250px; }
+[data-formato="oriz"] .attesa-testo h1 { font-size: 112px; }
+[data-formato="oriz"] .attesa-testo p { font-size: 32px; margin-top: 28px; }
+[data-formato="oriz"] .tocca { left: 976px; top: 760px; }
+[data-formato="oriz"] .nastro { left: 976px; right: 56px; bottom: 48px; flex-wrap: wrap; gap: 14px 24px; justify-content: flex-start; }
+[data-formato="oriz"] .nastro li { font-size: 18px; }
+/* scelta del settore */
+[data-formato="oriz"] .scelta-testa { left: 976px; right: 56px; top: 150px; }
+[data-formato="oriz"] .scelta-testa h2 { font-size: 76px; }
+[data-formato="oriz"] .scelta-testa p { font-size: 30px; }
+[data-formato="oriz"] .settori { left: 976px; right: 56px; top: 380px; }
+[data-formato="oriz"] .settori button { height: 104px; font-size: 52px; }
+[data-formato="oriz"] .settori button i { font-size: 44px; }
+/* settore */
+[data-formato="oriz"] .torna { left: 960px; top: 36px; height: 80px; font-size: 30px; }
+[data-formato="oriz"] .set-testa { left: 976px; right: 56px; top: 156px; }
+[data-formato="oriz"] .set-testa h2 { font-size: 62px; }
+[data-formato="oriz"] .set-testa p { font-size: 29px; }
+[data-formato="oriz"] .invito { right: auto; width: 920px; top: auto; bottom: 48px; }
+[data-formato="oriz"] .schede, [data-formato="oriz"][data-compatto="1"] .schede { left: 960px; right: 40px; top: 430px; transform: none; }
+[data-formato="oriz"] .schede button { height: 96px; font-size: 32px; }
+[data-formato="oriz"] .pannelli, [data-formato="oriz"][data-compatto="1"] .pannelli { left: 976px; right: 56px; top: 556px; bottom: 36px; }
+[data-formato="oriz"][data-compatto="1"] .set-testa p { opacity: 1; }
+[data-formato="oriz"] .servizio { top: 140px; }
+/* nelle schede lunghe (ordina, prenota, espositore) il titolo lascia il posto al modulo, come sul totem */
+[data-formato="oriz"][data-compatto="1"] .set-testa { opacity: 0; }
+[data-formato="oriz"][data-compatto="1"] .schede { top: 132px; }
+/* con zoom anche le distanze si rimpiccioliscono: si dividono per .93 per restare nella colonna */
+[data-formato="oriz"][data-compatto="1"] .pannelli { zoom: .93; left: calc(976px / .93); right: calc(56px / .93); top: calc(244px / .93); bottom: calc(20px / .93); }
+[data-formato="oriz"] .pannello { overflow-y: auto; scrollbar-width: none; }
+[data-formato="oriz"] .pannello::-webkit-scrollbar { display: none; }
+[data-formato="oriz"] .schede, [data-formato="oriz"] .pannelli { transition: top .6s var(--curva); }
+
+/* comandi tutti insieme (metalmeccanica): macchina in alto, sezioni e funzionamento affiancati, colore sotto */
+[data-formato="vert"][data-insieme="1"] .pannelli { top: 1400px; }
+.tutti { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; }
+.tutti .parte { grid-column: 1 / -1; }
+.tutti .parte.mezza { grid-column: auto; }
+.tutti .etichetta { display: flex; justify-content: space-between; align-items: baseline; font-size: 25px; color: var(--tenue); margin-bottom: 10px; }
+.tutti .valore { font-size: 25px; }
+.tutti .fila { gap: 12px; }
+.tutti .pillola { height: 64px; padding: 0 26px; font-size: 27px; }
+.tutti .tinta { width: 62px; height: 62px; }
+.tutti .tinta[aria-pressed="true"]::after { inset: -7px; border-width: 3px; }
+.tutti input[type=range] { height: 64px; }
+.tutti input[type=range]::-webkit-slider-thumb { width: 54px; height: 54px; margin-top: -21px; }
+.tutti input[type=range]::-moz-range-thumb { width: 54px; height: 54px; }
+.tutti .parte-colori .fila { padding: 8px 0 0 8px; }
+.tutti .mezza .tinta { width: 54px; height: 54px; }
+.tutti .mezza .fila { gap: 10px; }

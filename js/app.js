@@ -2,10 +2,15 @@
 import { Scena } from './scena.js';
 import T from './testi.js';
 import { CONFIG, COMANDI, FONTI, SCHEDE, ICONE_SCHEDE } from './config.js';
-import { creaFarmacia } from './farmacia.js';
+import { creaRistorante } from './ristorante.js';
+import { creaEspositore } from './espositore.js';
+import { creaPizza } from './pizza.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const palco = $('#palco');
+// il palco non deve mai scorrere (un bottone che prende il fuoco può spostarlo e tagliare la testata)
+palco.addEventListener('scroll', () => { palco.scrollTop = 0; palco.scrollLeft = 0; });
+addEventListener('scroll', () => scrollTo(0, 0));
 const ORDINE = T.settori.map(s => s.id);
 const SETTORE = Object.fromEntries(T.settori.map(s => [s.id, s]));
 
@@ -19,11 +24,22 @@ metti('qr-titolo', T.qr_titolo); metti('qr-frase', T.qr_frase); metti('qr-privac
 /* ---------- adatta il palco 1080x1920 allo schermo ---------- */
 let scala = 1;
 const scena = new Scena($('#tela'));
+// nomi delle sezioni delle macchine (testi.js), disegnati sui cartelli 3D
+// (dopo il caricamento dei caratteri, altrimenti i cartelli escono col carattere di riserva)
+document.fonts.ready.then(() => { for (const s of T.settori) if (s.sezioni) scena.modello(s.id).etichette?.(s.sezioni); });
 if (new URLSearchParams(location.search).has('prova')) globalThis.scena = scena; // solo per le prove
+// sul totem (verticale) il palco è 1080x1920; su uno schermo orizzontale (computer) diventa 1920x1080:
+// il 3D grande a sinistra (LARGO_3D px) e testi e comandi in una colonna a destra
+const LARGO_3D = 920;
+let PW = 1080, PH = 1920;
 function adatta() {
-  scala = Math.min(innerWidth / 1080, innerHeight / 1920);
-  palco.style.transform = `translate(${(innerWidth - 1080 * scala) / 2}px, ${(innerHeight - 1920 * scala) / 2}px) scale(${scala})`;
-  scena.dimensiona(1080, 1920, scala);
+  const oriz = innerWidth > innerHeight * 1.15;
+  [PW, PH] = oriz ? [1920, 1080] : [1080, 1920];
+  palco.dataset.formato = oriz ? 'oriz' : 'vert';
+  scala = Math.min(innerWidth / PW, innerHeight / PH);
+  palco.style.transform = `translate(${(innerWidth - PW * scala) / 2}px, ${(innerHeight - PH * scala) / 2}px) scale(${scala})`;
+  scena.oriz = oriz;
+  scena.dimensiona(oriz ? LARGO_3D : 1080, PH, scala);
 }
 addEventListener('resize', adatta); adatta();
 
@@ -36,7 +52,7 @@ function scriviFantasma(id) {
     fantasma.textContent = parola;
     fantasma.style.fontSize = '400px';
     const w = fantasma.scrollWidth || 1;
-    fantasma.style.fontSize = `${Math.min(420, (400 * 1040) / w)}px`;
+    fantasma.style.fontSize = `${Math.min(420, (400 * (PW > PH ? LARGO_3D - 40 : 1040)) / w)}px`;
     fantasma.classList.remove('via');
   }, 260);
 }
@@ -56,7 +72,7 @@ function vai(nuovo) {
 function attesa() {
   vai('attesa'); settore = null; document.body.classList.remove('vicino');
   for (const id of ORDINE) scena.modello(id).reimposta?.();
-  farmacia.reimposta();
+  ristorante.reimposta(); pizza.reimposta(); espositore.reimposta();
   scena.fuoco(.31, 1.15);
   scena.giro.auto = .35; scena.giro.modo = 'giro';
   palco.style.setProperty('--cielo', 0);
@@ -75,8 +91,9 @@ function giraAttesa() {
 
 function scelta() {
   clearTimeout(timerGiro);
-  // chi torna indietro dalla farmacia: dati cancellati, armadietto di nuovo in movimento
-  if (settore === 'farmaceutico') { farmacia.reimposta(); scena.modello('farmaceutico').reimposta(); }
+  // chi torna indietro dal ristorante: ordine e dati cancellati, tavolo sparecchiato
+  if (settore === 'ristorazione') { ristorante.reimposta(); pizza.reimposta(); scena.modello('ristorazione').scheda('tavola'); }
+  if (settore === 'farmaceutico') { espositore.reimposta(); scena.modello('farmaceutico').scheda('mostra'); }
   vai('scelta'); settore = null; scena.vistaIniziale(); segnaVicino();
   scena.fuoco(.2, .62);
   scena.giro.auto = .5; scena.giro.modo = 'giro';
@@ -100,24 +117,23 @@ function apriSettore(id) {
   const s = SETTORE[id]; if (!s) return;
   clearTimeout(timerGiro);
   settore = id; document.body.classList.remove('vicino');
+  palco.dataset.insieme = COMANDI[id]?.insieme || id === 'architettura' ? '1' : '0'; // comandi tutti insieme: pannelli più in alto (solo verticale)
   vai('settore');
   palco.style.setProperty('--cielo', 0);
   scena.giro.modo = 'oscilla';
   scena.mostra(id); scriviFantasma(id);
   scena.giro.y = 0; scena.giro.vy = 0;
-  scena.fuoco(.41, 1);
+  scena.fuoco(.44, ZOOM_SETTORE[id] ?? 1.2);
   metti('set-nome', s.nome); metti('set-titolo', s.titolo); metti('set-frase', s.frase);
   $('#invito').classList.remove('via');
-  const elenco = SCHEDE[id] || ['mostra', 'risponde', 'raccoglie'];
-  costruisciSchede(elenco);
+  const elenco = SCHEDE[id] || ['mostra'];
+  costruisciSchede(elenco, s);
   if (elenco.includes('mostra')) {
     $('#c1').className = 'comando';
     costruisciComandi(id, s);
-    $('#usi').innerHTML = s.usi.map(u => `<li><b>${u.t}</b><span>${u.d}</span></li>`).join('');
   }
-  if (id === 'farmaceutico') { scena.modello(id).fermo(); farmacia.reimposta(); }
-  preparaChat(id, s);
-  disegnaQR(id);
+  if (id === 'ristorazione') { ristorante.reimposta(); pizza.reimposta(); }
+  if (id === 'farmaceutico') espositore.reimposta();
   scheda(elenco[0]);
 }
 
@@ -125,6 +141,7 @@ function apriSettore(id) {
 function comando(box, def, etichetta, m, valore, cambia = () => {}) {
   box.innerHTML = '';
   if (def.tipo === 'colori' || def.tipo === 'scelta') {
+    if (def.leggi) valore = m[def.leggi]();
     const testa = document.createElement('div'); testa.className = 'etichetta';
     testa.innerHTML = `<span>${etichetta}</span><span class="valore"></span>`;
     const fila = document.createElement('div'); fila.className = 'fila';
@@ -141,6 +158,42 @@ function comando(box, def, etichetta, m, valore, cambia = () => {}) {
       fila.appendChild(b);
     }
     box.append(testa, fila);
+    if (def.extra) {
+      const x = document.createElement('button'); x.className = 'pillola extra';
+      x.innerHTML = `<i class="ph ${def.extra.icona}"></i><span></span>`; x.lastChild.textContent = def.extra.n;
+      x.addEventListener('click', () => m[def.extra.azione]());
+      fila.appendChild(x);
+    }
+    if (def.nota) { const n = document.createElement('p'); n.className = 'nota'; n.textContent = def.nota; box.appendChild(n); }
+  } else if (def.tipo === 'stanze') {
+    // stanze da aggiungere: per ogni tipo un contatore; «+» ne mette una al primo posto libero, «−» toglie l'ultima messa
+    const testa = document.createElement('div'); testa.className = 'etichetta';
+    testa.innerHTML = `<span>${etichetta}</span><span class="valore"></span>`;
+    const griglia = document.createElement('div'); griglia.className = 'contatori';
+    const nota = document.createElement('p'); nota.className = 'nota';
+    const righe = def.valori.map(val => {
+      const r = document.createElement('div'); r.className = 'contatore';
+      r.innerHTML = '<button class="meno" type="button"><i class="ph ph-minus"></i></button><span class="nome"><b></b><small></small></span><button class="piu" type="button"><i class="ph ph-plus"></i></button>';
+      r.querySelector('b').textContent = val.n;
+      r.querySelector('.meno').setAttribute('aria-label', `${val.n} −`); r.querySelector('.piu').setAttribute('aria-label', `${val.n} +`);
+      r.querySelector('.piu').addEventListener('click', () => { const ok = m.aggiungi(val.v); aggiorna(ok ? '' : def.pieno); cambia(m.stanze()); });
+      r.querySelector('.meno').addEventListener('click', () => { const ultime = m.stanze().filter(x => x.tipo === val.v); if (ultime.length) m.togli(ultime.at(-1).id); aggiorna(); cambia(m.stanze()); });
+      griglia.appendChild(r);
+      return [val.v, r];
+    });
+    const aggiorna = (avviso = '') => {
+      testa.lastChild.textContent = def.mostra(m.superficie());
+      const tutte = m.stanze();
+      for (const [v, r] of righe) {
+        const n = tutte.filter(x => x.tipo === v).length;
+        r.classList.toggle('on', n > 0); r.querySelector('small').textContent = n ? `× ${n}` : '';
+        r.querySelector('.meno').disabled = !n;
+      }
+      nota.textContent = avviso || (tutte.length ? def.nota : def.vuoto);
+      nota.classList.toggle('avviso', !!avviso);
+    };
+    box.append(testa, griglia, nota);
+    aggiorna();
   } else if (def.tipo === 'interruttore') {
     const b = document.createElement('button'); b.className = 'interruttore'; b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<span class="pomello"></span><span>${etichetta}</span>`;
@@ -165,6 +218,7 @@ const iniziale = def => def.iniziale ?? def.valori?.[0].v;
 
 function costruisciComandi(id, s) {
   const m = scena.modello(id), def = COMANDI[id];
+  if (def.insieme) return tuttiInsieme(m, def.parti, s.categorie);
   if (def.parti) return configuratore(m, def.parti, s.categorie);
   for (const k of ['c1', 'c2']) {
     const d = def[k];
@@ -172,6 +226,13 @@ function costruisciComandi(id, s) {
     else if (d.tipo !== 'cursore') m[d.azione](iniziale(d));
     comando($(`#${k}`), d, s.controlli[k], m, iniziale(d));
   }
+}
+
+// pochi comandi (metalmeccanica): tutti visibili insieme, ognuno col suo nome, senza cambiare categoria
+function tuttiInsieme(m, parti, nomi) {
+  m.reimposta?.();
+  const box = $('#c1'); box.innerHTML = ''; box.className = 'comando tutti'; $('#c2').innerHTML = ''; $('#c2').className = 'comando';
+  parti.forEach((d, i) => { const el = document.createElement('div'); el.className = `parte parte-${d.tipo}${d.mezza ? ' mezza' : ''}`; box.appendChild(el); comando(el, d, nomi[i], m, iniziale(d)); });
 }
 
 // tante categorie (auto, casa): una fila di categorie e sotto le opzioni di quella scelta
@@ -189,33 +250,35 @@ function configuratore(m, parti, nomi) {
 
 /* ---------- schede ---------- */
 const schede = $('#schede');
-function costruisciSchede(elenco) {
+function costruisciSchede(elenco, s = {}) {
   schede.style.setProperty('--n', elenco.length);
-  schede.innerHTML = elenco.map(n => `<button role="tab" data-scheda="${n}"><i class="ph ${ICONE_SCHEDE[n]}"></i><span>${T[`tab_${n}`]}</span></button>`).join('')
+  // una scheda sola: niente barra delle schede
+  schede.style.display = elenco.length < 2 ? 'none' : '';
+  schede.innerHTML = elenco.map(n => `<button role="tab" data-scheda="${n}"><i class="ph ${ICONE_SCHEDE[n]}"></i><span>${s[`tab_${n}`] || T[`tab_${n}`]}</span></button>`).join('')
     + '<i class="segno" id="segno"></i>';
 }
 // dove sta l'oggetto in ogni scheda: grande in Modello, piccolo in alto nelle altre
-const FUOCO = { mostra: [.41, 1], ritira: [.34, .58] };
-let schedaAttiva = 'mostra';
+const FUOCO = { ordina: [.325, .58], espositore: [.29, .74], pizza: [.33, .92] };
+// nella scheda Modello il 3D occupa quasi tutto lo spazio: quanto ingrandire dipende da quanto è largo l'oggetto
+const ZOOM_SETTORE = { farmaceutico: 1.55, industria: 1.2, vernici: 1.15, automotive: 1.02, architettura: 1.05, ristorazione: 1.2 };
 function scheda(nome) {
-  schedaAttiva = nome;
   const btn = [...schede.querySelectorAll('button')];
   btn.forEach((b, i) => { const on = b.dataset.scheda === nome; b.setAttribute('aria-selected', String(on)); if (on) $('#segno').style.transform = `translateX(${i * 100}%)`; });
   for (const p of document.querySelectorAll('.pannello')) p.classList.toggle('on', p.dataset.pannello === nome);
   palco.dataset.scheda = nome;
+  if (settore) scena.modello(settore).scheda?.(nome);
   palco.dataset.compatto = nome === 'mostra' ? '0' : '1';
-  if (schermo === 'settore') scena.fuoco(...(FUOCO[nome] || (settore === 'farmaceutico' ? [.335, .58] : [.3, .62])));
+  if (schermo === 'settore') scena.fuoco(...(nome === 'mostra' ? [.44, ZOOM_SETTORE[settore] ?? 1.2] : FUOCO[nome] || [.3, .62]));
 }
 schede.addEventListener('click', e => { const b = e.target.closest('button'); if (b) scheda(b.dataset.scheda); });
 $('#torna').addEventListener('click', scelta);
 
-/* ---------- farmacia simulata: prenota e ritira ---------- */
-const farmacia = creaFarmacia({
-  testi: T.farmacia,
-  armadietto: scena.modello('farmaceutico'),
-  // con lo sportello aperto l'armadietto si avvicina un po'
-  alSportello: aperto => { if (schermo === 'settore' && schedaAttiva === 'ritira') scena.fuoco(...(aperto ? [.34, .57] : FUOCO.ritira)); },
-});
+/* ---------- ristorante simulato: ordina dal menu e prenota il tavolo ---------- */
+const ristorante = creaRistorante({ testi: T.ristorante, tavola: scena.modello('ristorazione') });
+const pizza = creaPizza({ testi: T.pizza, modello: scena.modello('ristorazione') });
+
+/* ---------- espositore farmaceutico: struttura, confezioni sui ripiani e prezzo finale ---------- */
+const espositore = creaEspositore({ testi: T.espositore, modello: scena.modello('farmaceutico') });
 
 /* ---------- assistente (risposte di esempio, senza rete) ---------- */
 let chatGen = 0;
@@ -262,30 +325,36 @@ const presa = $('#presa');
 // un dito ruota; due dita: pizzico per lo zoom e trascinamento per spostare; doppio tocco: torna alla vista di partenza
 const dita = new Map();
 const segnaVicino = () => document.body.classList.toggle('vicino', scena.vista.zV > 1.15);
-let ultimo = null, pizzico = null, ultimoTap = 0;
+let ultimo = null, pizzico = null, ultimoTap = 0, mobile = null;
 const coppia = () => { const [a, b] = [...dita.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
 presa.addEventListener('pointerdown', e => {
   try { presa.setPointerCapture(e.pointerId); } catch { /* dito già sparito */ }
   dita.set(e.pointerId, [e.clientX, e.clientY]);
   $('#invito').classList.add('via');
-  if (dita.size === 1) {
+  if (dita.size === 1 && scena.afferra(e.clientX, e.clientY)) {
+    // il dito ha preso un mobile: si sposta quello, la casa resta ferma
+    mobile = { x: e.clientX, y: e.clientY, t: Date.now() };
+  } else if (dita.size === 1) {
     ultimo = [e.clientX, e.clientY]; scena.presa(true);
     if (Date.now() - ultimoTap < 300) { scena.vistaIniziale(); segnaVicino(); }
     ultimoTap = Date.now();
-  } else if (dita.size === 2) { ultimo = null; pizzico = coppia(); }
+  } else if (dita.size === 2) { if (mobile) { scena.lascia(false); mobile = null; } ultimo = null; pizzico = coppia(); }
 });
 presa.addEventListener('pointermove', e => {
   if (!dita.has(e.pointerId)) return;
   dita.set(e.pointerId, [e.clientX, e.clientY]);
+  if (mobile) { scena.muovi(e.clientX, e.clientY); return; }
   if (dita.size >= 2 && pizzico) {
     const c = coppia();
     if (pizzico.d > 0) { scena.zoom(c.d / pizzico.d); segnaVicino(); }
-    scena.sposta((c.x - pizzico.x) / (1080 * scala), (c.y - pizzico.y) / (1920 * scala));
+    scena.sposta((c.x - pizzico.x) / (scena.W * scala), (c.y - pizzico.y) / (scena.H * scala));
     pizzico = c;
   } else if (ultimo) { scena.trascina((e.clientX - ultimo[0]) / scala, (e.clientY - ultimo[1]) / scala); ultimo = [e.clientX, e.clientY]; }
 });
 const molla = e => {
   dita.delete(e.pointerId);
+  // tocco breve e fermo su un mobile: lo gira di 90°
+  if (mobile) { scena.lascia(Date.now() - mobile.t < 350 && Math.hypot(e.clientX - mobile.x, e.clientY - mobile.y) < 12 * scala); mobile = null; return; }
   if (dita.size < 2) pizzico = null;
   if (dita.size === 1) { ultimo = [...dita.values()][0]; ultimoTap = 0; }
   if (dita.size === 0) { ultimo = null; scena.presa(false); }
@@ -317,7 +386,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 let lenti = 0, qualita = 1;
 scena.alFps = fps => {
   const el = $('#srv-fps'); if (el) el.textContent = `${fps.toFixed(0)} fps · qualità ${qualita}`;
-  if (fps < 40 && qualita > .55) { if (++lenti >= 2) { qualita = qualita > .75 ? .75 : .55; scena.impostaQualita(qualita); lenti = 0; console.info('qualità ridotta a', qualita); } }
+  if (fps < 30 && qualita > .8) { if (++lenti >= 3) { qualita = .8; scena.impostaQualita(qualita); lenti = 0; console.info('qualità ridotta a', qualita); } }
   else lenti = 0;
 };
 
