@@ -73,6 +73,7 @@ function attesa() {
   vai('attesa'); settore = null; document.body.classList.remove('vicino');
   for (const id of ORDINE) scena.modello(id).reimposta?.();
   ristorante.reimposta(); pizza.reimposta(); espositore.reimposta();
+  scena.modello('ristorazione').reimposta(); // nell'attesa gira una Margherita già cotta
   scena.fuoco(.31, 1.15);
   scena.giro.auto = .35; scena.giro.modo = 'giro';
   palco.style.setProperty('--cielo', 0);
@@ -92,7 +93,7 @@ function giraAttesa() {
 function scelta() {
   clearTimeout(timerGiro);
   // chi torna indietro dal ristorante: ordine e dati cancellati, tavolo sparecchiato
-  if (settore === 'ristorazione') { ristorante.reimposta(); pizza.reimposta(); scena.modello('ristorazione').scheda('tavola'); }
+  if (settore === 'ristorazione') { ristorante.reimposta(); pizza.reimposta(); scena.modello('ristorazione').reimposta(); }
   if (settore === 'farmaceutico') { espositore.reimposta(); scena.modello('farmaceutico').scheda('mostra'); }
   vai('scelta'); settore = null; scena.vistaIniziale(); segnaVicino();
   scena.fuoco(.2, .62);

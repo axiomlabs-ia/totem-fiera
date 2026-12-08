@@ -1,5 +1,5 @@
 // Tiene tutto in memoria sul totem: se la rete della fiera cade, l'esperienza continua.
-const VERSIONE = 'totem-fiera-2026-12-08q';
+const VERSIONE = 'totem-fiera-2026-12-08r';
 const FILE = [
   './', 'index.html', 'css/totem.css', 'js/app.js', 'js/scena.js', 'js/testi.js', 'js/config.js', 'js/ristorante.js', 'js/espositore.js', 'js/pizza.js', 'js/pizza3d.js',
   'js/risorse.js', 'vendor/three.module.min.js', 'vendor/addons/RoomEnvironment.js', 'vendor/addons/RoundedBoxGeometry.js',

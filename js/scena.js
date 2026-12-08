@@ -2266,14 +2266,15 @@ function ristorazione() {
   // scheda Pizza: al posto del tavolo una pizza su una pala, inclinata per vedere bene gli ingredienti
   const pz = creaPizza3d({ pbr });
   const PZ = 1.3; pz.gruppo.position.set(-.1, -.1, .1); pz.gruppo.rotation.set(.42, .55, 0);
-  pz.gruppo.visible = false; pz.gruppo.scale.setScalar(.001); g.add(pz.gruppo);
-  const modo = { pizza: 0, verso: 0 };
+  g.add(pz.gruppo); tavola.visible = false;
+  // il tavolo non si usa più (08/12/2026): il settore mostra sempre la pizza
+  const modo = { pizza: 1, verso: 1 };
   const api = {
     gruppo: g, pizza: pz,
     // id dei piatti nell'ordine (anche ripetuti: sul tavolo se ne vede uno per tipo)
     mostra(ids) { const set = new Set(ids); for (const [id, v] of Object.entries(voci)) v.verso = set.has(id) ? 1 : 0; },
-    reimposta() { api.mostra([]); pz.reimposta(); modo.verso = 0; },
-    scheda(nome) { modo.verso = nome === 'pizza' ? 1 : 0; },
+    reimposta() { api.mostra([]); pz.vetrina(); },
+    scheda() {},
     // luce dall'alto con le ombre vere: serve solo alla pizza (gli ingredienti fanno ombra sull'impasto)
     luceSole: () => modo.pizza,
     afferra: ray => modo.verso === 1 && pz.afferra(ray),

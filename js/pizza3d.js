@@ -402,6 +402,15 @@ export function creaPizza3d({ pbr }) {
     return true;
   }
 
+  // pizza già pronta per le schermate che girano da sole: una Margherita cotta, senza animazioni
+  function vetrina() {
+    reimposta();
+    Object.assign(versa, { livello: 1, s: 1, sV: 1, t: -1 }); sugo.visible = true; sugo.scale.setScalar(1);
+    lancia('mozzarella', 16); lancia('basilico', 5);
+    for (const p of pezzi) { p.t = 5; p.cuoce = true; }
+    cottura.value = 1; cotta = true; matSugo.color.set(0xc9958a);
+  }
+
   function reimposta() {
     for (const p of pezzi) { ingredienti.remove(p.m); p.mat.dispose(); if (p.pozza) { ingredienti.remove(p.pozza); p.pozza.material.dispose(); } }
     pezzi.length = 0; for (const k in conta) delete conta[k];
@@ -426,7 +435,7 @@ export function creaPizza3d({ pbr }) {
     gruppo, cottura,
     aggiungi(tipo) { const ok = aggiungi(tipo); if (ok) scelto = tipo; return ok; },
     scegli(tipo) { scelto = tipo; },
-    inforna, reimposta,
+    inforna, reimposta, vetrina,
     stato: () => ({ conta: { ...conta, pomodoro: versa.livello }, cotta, inForno: forno.t >= 0, pieno: t => (t === 'pomodoro' ? versa.livello >= 1 : (conta[t] || 0) >= TIPI[t].max) }),
     onCambio: null,
     afferra(ray) {
